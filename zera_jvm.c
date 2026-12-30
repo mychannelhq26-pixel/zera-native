@@ -30,6 +30,7 @@ static void preload_companion_libs(const char *jvm_lib_dir) {
         "libzip.so",
         "libnet.so",
         "libnio.so",
+        "libmanagement.so",
         "libawt.so",
         "libawt_headless.so",
         "libfontmanager.so",
@@ -39,7 +40,7 @@ static void preload_companion_libs(const char *jvm_lib_dir) {
     for (int i = 0; libs[i] != NULL; i++) {
         snprintf(path, sizeof(path), "%s/%s", jvm_lib_dir, libs[i]);
         if (access(path, R_OK) == 0) {
-            void *h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+            void *h = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
             if (!h) {
                 LOGI("preload skip %s: %s", libs[i], dlerror());
             } else {
@@ -51,7 +52,6 @@ static void preload_companion_libs(const char *jvm_lib_dir) {
 
 static void *open_jvm(const char *jvm_lib_dir, const char *jvm_lib_path, char *err_buf, size_t err_size) {
     if (g_jvm_handle) return g_jvm_handle;
-    preload_companion_libs(jvm_lib_dir);
     void *h = dlopen(jvm_lib_path, RTLD_NOW | RTLD_GLOBAL);
     if (!h) {
         const char *e = dlerror();
@@ -61,6 +61,7 @@ static void *open_jvm(const char *jvm_lib_dir, const char *jvm_lib_path, char *e
     }
     g_jvm_handle = h;
     LOGI("opened libjvm: %s", jvm_lib_path);
+    preload_companion_libs(jvm_lib_dir);
     return h;
 }
 
